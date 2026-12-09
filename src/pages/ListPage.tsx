@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ITEM_COLUMNS, supabase, type Item, type List } from '../lib/supabase'
 import { filterItems, isOverdue, positionBetween, sortItems, type Filter } from '../lib/items'
 import { ItemRow } from '../components/ItemRow'
@@ -17,6 +17,8 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { restrictToVerticalAxis, restrictToParentElement } from '@dnd-kit/modifiers'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { ShareDialog } from '../components/ShareDialog'
+import { useAuth } from '../lib/auth'
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -26,6 +28,8 @@ const FILTERS: { value: Filter; label: string }[] = [
 
 export function ListPage() {
   const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const { session } = useAuth()
   const [list, setList] = useState<List | null>(null)
   const [items, setItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
@@ -37,6 +41,8 @@ export function ListPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [confirmClear, setConfirmClear] = useState(false)
   const [clearing, setClearing] = useState(false)
+  const [sharing, setSharing] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -135,15 +141,23 @@ export function ListPage() {
     setItems((prev) => prev.filter((it) => !it.done))
   }
 
+  async function leaveList() {
+    const { error } = await supabase.from('list_shares').delete().eq('list_id', id).eq('user_id', session!.user.id)
+    setConfirmLeave(false)
+    if (error) return setError('Could not leave the list. Please try again.')
+    navigate('/', { replace: true })
+  }
+
   if (loading) return <p className="muted">Loading…</p>
   if (notFound)
     return (
       <div className="card empty">
-        <p>This list doesn't exist or isn't yours.</p>
+        <p>This list doesn't exist or you don't have access to it.</p>
         <Link to="/">← Back to your lists</Link>
       </div>
     )
 
+  const isOwner = list?.user_id === session?.user.id
   const sorted = sortItems(items)
   const openCount = items.filter((i) => !i.done).length
   const overdueCount = items.filter((i) => isOverdue(i)).length
@@ -197,8 +211,14 @@ export function ListPage() {
       <div className="list-header">
         <h1>{list?.name}</h1>
         <div className="badges">
+          {!isOwner && <span className="badge badge-shared">Shared with you</span>}
           {overdueCount > 0 && <span className="badge badge-overdue">{overdueCount} overdue</span>}
           <span className={`badge ${openCount === 0 ? 'zero' : ''}`}>{openCount} open</span>
+          {isOwner ? (
+            <button className="btn-secondary btn-sm" onClick={() => setSharing(true)}>Share</button>
+          ) : (
+            <button className="btn-secondary btn-sm" onClick={() => setConfirmLeave(true)}>Leave list</button>
+          )}
         </div>
       </div>
 
@@ -266,6 +286,18 @@ export function ListPage() {
           </>
         )}
       </div>
+
+      {sharing && list && <ShareDialog listId={list.id} listName={list.name} onClose={() => setSharing(false)} />}
+
+      {confirmLeave && (
+        <ConfirmDialog
+          title="Leave this list?"
+          message="You will lose access to it until the owner shares it with you again."
+          confirmLabel="Leave list"
+          onConfirm={leaveList}
+          onCancel={() => setConfirmLeave(false)}
+        />
+      )}
 
       {confirmClear && (
         <ConfirmDialog

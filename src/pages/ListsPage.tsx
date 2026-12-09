@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { useAuth } from '../lib/auth'
 
-type ListRow = { id: string; name: string; created_at: string; openCount: number }
+type ListRow = { id: string; user_id: string; name: string; created_at: string; openCount: number }
 
 export function ListsPage() {
+  const { session } = useAuth()
+  const userId = session?.user.id
   const [lists, setLists] = useState<ListRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -21,7 +24,7 @@ export function ListsPage() {
     // items(count) filtered to done=false gives the open-item count per list.
     const { data, error } = await supabase
       .from('lists')
-      .select('id, name, created_at, items(count)')
+      .select('id, user_id, name, created_at, items(count)')
       .eq('items.done', false)
       .order('created_at', { ascending: true })
     if (error) setError('Could not load your lists. Please refresh.')
@@ -30,6 +33,7 @@ export function ListsPage() {
       setLists(
         data.map((l) => ({
           id: l.id,
+          user_id: l.user_id,
           name: l.name,
           created_at: l.created_at,
           openCount: (l.items as unknown as { count: number }[])[0]?.count ?? 0,
@@ -46,7 +50,7 @@ export function ListsPage() {
     const name = newName.trim()
     if (!name) return setError('Please give your list a name.')
     setCreating(true)
-    const { data, error } = await supabase.from('lists').insert({ name }).select('id, name, created_at').single()
+    const { data, error } = await supabase.from('lists').insert({ name }).select('id, user_id, name, created_at').single()
     setCreating(false)
     if (error) return setError('Could not create the list. Please try again.')
     setError(null)
@@ -133,14 +137,17 @@ export function ListsPage() {
                   <span className={`badge ${list.openCount === 0 ? 'zero' : ''}`}>
                     {list.openCount} open
                   </span>
-                  <div className="actions">
-                    <button className="btn-ghost" onClick={() => startRename(list)} aria-label={`Rename ${list.name}`}>
-                      Rename
-                    </button>
-                    <button className="btn-ghost danger" onClick={() => setToDelete(list)} aria-label={`Delete ${list.name}`}>
-                      Delete
-                    </button>
-                  </div>
+                  {list.user_id !== userId && <span className="badge badge-shared">Shared</span>}
+                  {list.user_id === userId && (
+                    <div className="actions">
+                      <button className="btn-ghost" onClick={() => startRename(list)} aria-label={`Rename ${list.name}`}>
+                        Rename
+                      </button>
+                      <button className="btn-ghost danger" onClick={() => setToDelete(list)} aria-label={`Delete ${list.name}`}>
+                        Delete
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
             </li>
