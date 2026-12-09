@@ -4,6 +4,7 @@ import { RedirectIfAuthed, RequireAuth } from './components/RequireAuth'
 import { Layout } from './components/Layout'
 import { AuthForm } from './pages/AuthForm'
 import { ListsPage } from './pages/ListsPage'
+import { ListPage } from './pages/ListPage'
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
           <Route element={<RequireAuth />}>
             <Route element={<Layout />}>
               <Route path="/" element={<ListsPage />} />
+              <Route path="/lists/:id" element={<ListPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

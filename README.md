@@ -31,6 +31,8 @@ Requirements: Node.js 20+ and a Supabase project (the free tier is fine).
 
 - **Accounts:** sign up, log in and log out with email and password. The session survives page refreshes. Signed-out visitors are redirected to the login page. Clear errors for wrong credentials, duplicate accounts and empty fields.
 - **Lists:** create, rename and delete lists (deleting asks for confirmation). Each list shows how many items are still open.
+- **Items:** add, edit (Edit button or double-click), tick off and un-tick, and delete items. Done items are struck through and moved to a "Done" section at the bottom.
+- **Data:** everything is stored in Supabase Postgres, so the same lists appear on any browser or device.
 
 ## Security
 
