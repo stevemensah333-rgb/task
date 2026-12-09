@@ -49,8 +49,18 @@ grant execute on function private.is_list_owner(uuid), private.has_list_access(u
 
 -- ── Lists: owner or shared user can read; only owner can change ─────────────
 drop policy "lists: owner can select" on public.lists;
+-- Ownership is checked directly on the row: INSERT ... RETURNING evaluates this
+-- policy against the new row, which a helper querying public.lists can't see yet.
+create or replace function private.is_shared_with_me(p_list_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.list_shares where list_id = p_list_id and user_id = (select auth.uid()));
+$$;
+revoke all on function private.is_shared_with_me(uuid) from public, anon;
+grant execute on function private.is_shared_with_me(uuid) to authenticated;
+
 create policy "lists: owner or shared user can select" on public.lists
-  for select to authenticated using (private.has_list_access(id));
+  for select to authenticated
+  using (user_id = (select auth.uid()) or private.is_shared_with_me(id));
 -- insert / update / delete policies from 001 stay owner-only.
 
 -- ── Items: anyone with access to the list ───────────────────────────────────

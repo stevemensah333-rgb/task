@@ -25,6 +25,7 @@ Requirements: Node.js 20.19+ and a Supabase project (the free tier is fine).
 3. Create the database tables: in the Supabase dashboard open **SQL Editor** and run each migration in order (paste → **Run**):
    - [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql): `lists` and `items` with row-level security
    - [`supabase/migrations/002_stretch.sql`](supabase/migrations/002_stretch.sql): due dates, item order, list sharing
+   - [`supabase/migrations/003_fix_list_select.sql`](supabase/migrations/003_fix_list_select.sql): fixes list creation for databases that ran an earlier version of 002 (harmless otherwise)
 4. (Recommended) In **Authentication → Sign In / Providers → Email**, turn off **Confirm email** so new users can log in right away. If it's on, the app tells new users to check their inbox.
 5. For password reset, add `http://localhost:5173/**` under **Authentication → URL Configuration → Redirect URLs**.
 6. Start the dev server:
