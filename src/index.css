@@ -10,6 +10,8 @@
   --done: #98a2b3;
   --radius: 10px;
   --seg-bg: #eaecf0;
+  --input-bg: #ffffff;
+  --overdue-bg: #fef3f2;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -116,7 +118,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 .item:last-child { border-bottom: none; }
 .item input[type='checkbox'] { width: 22px; height: 22px; flex-shrink: 0; cursor: pointer; accent-color: var(--primary); }
-.item-text { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; }
+.item-text { overflow-wrap: anywhere; }
 .item.done .item-text { text-decoration: line-through; color: var(--done); }
 .item input[type='text'] { flex: 1; }
 .section-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 1.25rem 0 0.25rem; }
@@ -149,3 +151,21 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .segmented button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12); font-weight: 600; }
 .segmented .count { font-size: 0.75rem; color: var(--muted); }
 .item-edit { flex: 1; display: flex; }
+
+/* Due dates */
+input[type='date'] {
+  padding: 0.55rem 0.6rem; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--input-bg); color: var(--text); min-height: 44px; font: inherit;
+}
+.row-form .date-input { flex: 0 0 auto; width: auto; }
+.item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; cursor: text; }
+.due { font-size: 0.78rem; color: var(--muted); }
+.due-overdue { color: var(--danger); font-weight: 600; }
+.item.overdue { box-shadow: inset 3px 0 0 var(--danger); padding-left: 0.6rem; background: var(--overdue-bg); border-radius: 6px; }
+.badges { display: flex; gap: 0.4rem; }
+.badge-overdue { background: var(--overdue-bg); color: var(--danger); }
+.item-edit { gap: 0.4rem; flex-wrap: wrap; }
+.item-edit input[type='text'] { flex: 1 1 12rem; }
+@media (max-width: 480px) {
+  .row-form .date-input { width: 100%; }
+}

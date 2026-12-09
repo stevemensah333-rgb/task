@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ITEM_COLUMNS, supabase, type Item, type List } from '../lib/supabase'
-import { filterItems, sortItems, type Filter } from '../lib/items'
+import { filterItems, isOverdue, sortItems, type Filter } from '../lib/items'
 import { ItemRow } from '../components/ItemRow'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 
@@ -19,6 +19,7 @@ export function ListPage() {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [newText, setNewText] = useState('')
+  const [newDue, setNewDue] = useState('')
   const [adding, setAdding] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [confirmClear, setConfirmClear] = useState(false)
@@ -52,11 +53,12 @@ export function ListPage() {
     const text = newText.trim()
     if (!text) return setError('Type something to add an item.')
     setAdding(true)
-    const { data, error } = await supabase.from('items').insert({ list_id: id, text }).select(ITEM_COLUMNS).single()
+    const { data, error } = await supabase.from('items').insert({ list_id: id, text, due_date: newDue || null }).select(ITEM_COLUMNS).single()
     setAdding(false)
     if (error) return setError('Could not add the item. Please try again.')
     setError(null)
     setNewText('')
+    setNewDue('')
     setItems((prev) => [...prev, data])
   }
 
@@ -100,6 +102,7 @@ export function ListPage() {
 
   const sorted = sortItems(items)
   const openCount = items.filter((i) => !i.done).length
+  const overdueCount = items.filter((i) => isOverdue(i)).length
   const doneCount = items.length - openCount
   const visible = filterItems(sorted, filter)
   const visibleOpen = visible.filter((i) => !i.done)
@@ -110,7 +113,7 @@ export function ListPage() {
       key={item.id}
       item={item}
       onToggle={(it) => updateItem(it.id, { done: !it.done })}
-      onEdit={(it, text) => updateItem(it.id, { text })}
+      onSave={(it, patch) => updateItem(it.id, patch)}
       onDelete={deleteItem}
     />
   )
@@ -129,7 +132,10 @@ export function ListPage() {
       <Link to="/" className="back">← All lists</Link>
       <div className="list-header">
         <h1>{list?.name}</h1>
-        <span className={`badge ${openCount === 0 ? 'zero' : ''}`}>{openCount} open</span>
+        <div className="badges">
+          {overdueCount > 0 && <span className="badge badge-overdue">{overdueCount} overdue</span>}
+          <span className={`badge ${openCount === 0 ? 'zero' : ''}`}>{openCount} open</span>
+        </div>
       </div>
 
       <form className="row-form" onSubmit={addItem}>
@@ -141,6 +147,14 @@ export function ListPage() {
           maxLength={500}
           autoFocus
           onChange={(e) => setNewText(e.target.value)}
+        />
+        <input
+          type="date"
+          className="date-input"
+          aria-label="Due date (optional)"
+          title="Due date (optional)"
+          value={newDue}
+          onChange={(e) => setNewDue(e.target.value)}
         />
         <button type="submit" className="btn-primary" disabled={adding}>
           {adding ? 'Adding…' : '+ Add'}
