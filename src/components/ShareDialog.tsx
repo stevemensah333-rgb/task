@@ -1,15 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Modal } from './Modal'
+import { shareErrorMessage } from '../lib/shareErrors'
 
 type Share = { user_id: string; email: string }
-
-export function shareErrorMessage(message: string): string {
-  if (message.includes('user_not_found')) return 'No account uses that email. Ask them to sign up first.'
-  if (message.includes('cannot_share_with_self')) return "That's your own email. You already have access."
-  if (message.includes('not_owner')) return 'Only the owner of this list can share it.'
-  return 'Could not share the list. Please try again.'
-}
 
 export function ShareDialog({ listId, listName, onClose }: { listId: string; listName: string; onClose: () => void }) {
   const [shares, setShares] = useState<Share[]>([])
