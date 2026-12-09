@@ -1,0 +1,160 @@
+/* Reusable pieces: buttons, inputs, checkbox, tags, progress, dialogs, alerts. */
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  min-height: 44px; padding: 0 1.15rem;
+  border: 1px solid transparent; border-radius: var(--radius);
+  font-weight: 620; font-size: 0.95rem; line-height: 1; white-space: nowrap; text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn-primary { background: var(--accent-strong); color: var(--on-accent); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-strong-hover); }
+.btn-secondary { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+.btn-secondary:hover:not(:disabled) { background: var(--hover); }
+.btn-ghost { background: transparent; color: var(--ink-soft); }
+.btn-ghost:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.btn-danger { background: var(--danger-strong); color: #fff; }
+.btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
+.btn-small { min-height: 36px; padding: 0 0.85rem; font-size: 0.9rem; border-radius: var(--radius-sm); }
+.btn-block { width: 100%; margin-top: 1.25rem; }
+.btn-square { width: 44px; padding: 0; flex-shrink: 0; }
+
+.icon-btn {
+  display: inline-grid; place-items: center;
+  width: 40px; height: 40px; flex-shrink: 0;
+  border: none; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink-soft);
+  transition: background-color 0.15s, color 0.15s;
+}
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+.icon-btn-danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+/* ── Inputs ──────────────────────────────────────────────────────────────── */
+.input {
+  width: 100%; min-height: 44px; padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.input::placeholder { color: var(--ink-soft); opacity: 0.8; }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.input[aria-invalid='true'] { border-color: var(--danger); }
+.input-date { width: auto; flex: 0 0 auto; }
+
+.field { display: grid; gap: 0.35rem; margin-top: 1rem; }
+.field-label { font-weight: 620; font-size: 0.92rem; }
+.field-hint { color: var(--ink-soft); font-size: 0.85rem; }
+.field-error { margin-top: 0.4rem; color: var(--danger); font-size: 0.85rem; }
+
+/* ── Round checkbox with a tick that pops in ─────────────────────────────── */
+.checkbox {
+  appearance: none; -webkit-appearance: none;
+  flex-shrink: 0; width: 24px; height: 24px; margin: 0;
+  display: grid; place-items: center;
+  border: 2px solid var(--line-strong); border-radius: 50%;
+  background: var(--surface); cursor: pointer;
+  transition: border-color 0.15s, background-color 0.2s;
+}
+.checkbox:hover { border-color: var(--accent); }
+.checkbox::after {
+  content: ''; width: 12px; height: 12px;
+  /* white tick drawn with a mask so it follows currentColor */
+  background: var(--on-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: scale(0);
+}
+.checkbox:checked { border-color: var(--accent-strong); background: var(--accent-strong); animation: check-pop 0.32s ease-out; }
+.checkbox:checked::after { transform: scale(1); transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+@keyframes check-pop {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-strong) 45%, transparent); transform: scale(0.85); }
+  60% { transform: scale(1.12); }
+  100% { box-shadow: 0 0 0 10px transparent; transform: scale(1); }
+}
+
+/* ── Tags, chips and dots ────────────────────────────────────────────────── */
+.tag {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.12rem 0.55rem; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 650; white-space: nowrap;
+}
+.tag-overdue { background: var(--danger-soft); color: var(--danger); }
+.tag-today { background: var(--today-soft); color: var(--today); }
+.tag-shared { background: var(--shared-soft); color: var(--shared); }
+
+.due-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  font-size: 0.8rem; font-weight: 550; color: var(--ink-soft); white-space: nowrap;
+}
+.due-chip.is-overdue { color: var(--danger); font-weight: 650; }
+
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-overdue { background: var(--danger); }
+.dot-today { background: var(--today); }
+
+.avatar {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0;
+  border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700;
+}
+
+/* ── Progress ────────────────────────────────────────────────────────────── */
+.progress-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.progress-bar-fill { height: 100%; border-radius: inherit; background: var(--accent-strong); transition: width 0.4s ease; }
+.progress-ring { flex-shrink: 0; }
+.progress-ring-track { stroke: var(--line); }
+.progress-ring-fill { stroke: var(--accent-strong); transition: stroke-dashoffset 0.5s ease; }
+.progress-ring-text { fill: var(--ink); font-size: 11px; font-weight: 700; }
+
+/* ── Segmented control (filters) ─────────────────────────────────────────── */
+.segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius); background: var(--paper-deep); border: 1px solid var(--line); }
+.segmented button {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  min-height: 34px; padding: 0 0.85rem; border: none; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink-soft); font-weight: 600; font-size: 0.9rem;
+}
+.segmented button:hover { color: var(--ink); }
+.segmented button.is-active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+.segmented-count { font-size: 0.75rem; font-weight: 650; color: var(--ink-soft); }
+
+/* ── Alerts ──────────────────────────────────────────────────────────────── */
+.alert { margin: 1rem 0; padding: 0.7rem 0.9rem; border-radius: var(--radius); font-size: 0.94rem; }
+.alert-error { background: var(--danger-soft); color: var(--danger); }
+.alert-info { background: var(--info-soft); color: var(--info); }
+
+/* ── Dialogs ─────────────────────────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 1rem;
+  background: var(--backdrop); backdrop-filter: blur(3px);
+  animation: fade-in 0.15s ease-out;
+}
+.modal {
+  width: 100%; max-width: 440px; padding: 1.6rem;
+  border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-lg);
+  animation: rise-in 0.2s ease-out;
+}
+.modal-title { font-family: var(--font-display); font-weight: 600; font-size: 1.45rem; margin-bottom: 0.6rem; }
+.modal-text { color: var(--ink-soft); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }
+.modal .eyebrow { margin: 1.4rem 0 0.5rem; }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+
+.share-form { display: flex; gap: 0.5rem; margin-top: 1.1rem; }
+.share-list { list-style: none; margin: 0; padding: 0; }
+.share-list li { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0; border-top: 1px solid var(--line); }
+.share-list li:first-child { border-top: none; }
+.share-email { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* ── Empty states and illustrations ──────────────────────────────────────── */
+.illustration { color: var(--ink-soft); }
+.empty-state { display: grid; justify-items: center; gap: 0.6rem; padding: 2.5rem 1rem; text-align: center; }
+.empty-state-title { font-family: var(--font-display); font-weight: 580; font-size: 1.5rem; margin-top: 0.4rem; }
+.empty-state-body { display: grid; justify-items: center; gap: 1rem; max-width: 34ch; color: var(--ink-soft); }
+
+/* ── Inline rename field ─────────────────────────────────────────────────── */
+.inline-edit { flex: 1; min-width: 0; }

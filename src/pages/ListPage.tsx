@@ -1,328 +1,286 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ITEM_COLUMNS, supabase, type Item, type List } from '../lib/supabase'
-import { filterItems, isOverdue, positionBetween, sortItems, type Filter } from '../lib/items'
-import { ItemRow } from '../components/ItemRow'
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type Announcements,
-  type DragEndEvent,
-} from '@dnd-kit/core'
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { restrictToVerticalAxis, restrictToParentElement } from '@dnd-kit/modifiers'
-import { ConfirmDialog } from '../components/ConfirmDialog'
-import { ShareDialog } from '../components/ShareDialog'
-import { useAuth } from '../lib/auth'
+import { useListItems } from '../hooks/useListItems'
+import { useLists } from '../hooks/useLists'
 import { announce, usePageTitle } from '../lib/a11y'
+import { useAuth } from '../lib/auth'
+import { filterItems, listStats, progress, sortItems, type Filter } from '../lib/items'
+import * as api from '../lib/api'
+import type { Item } from '../lib/types'
+import { AddItemForm } from '../components/items/AddItemForm'
+import { FilterTabs } from '../components/items/FilterTabs'
+import { ItemRow } from '../components/items/ItemRow'
+import { SortableGroup } from '../components/items/SortableGroup'
+import { ShareDialog } from '../components/lists/ShareDialog'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Icon } from '../components/ui/Icon'
+import { InlineEdit } from '../components/ui/InlineEdit'
+import { ProgressRing } from '../components/ui/Progress'
 
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'open', label: 'Open' },
-  { value: 'done', label: 'Done' },
-]
+/** Which dialog (if any) is open on this page. */
+type Dialog = null | 'share' | 'deleteList' | 'leaveList' | 'clearCompleted'
 
 export function ListPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const { session } = useAuth()
-  const [list, setList] = useState<List | null>(null)
-  const [items, setItems] = useState<Item[]>([])
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [newText, setNewText] = useState('')
-  const [newDue, setNewDue] = useState('')
-  const [adding, setAdding] = useState(false)
+  const lists = useLists()
+  const { list, setList, items, loading, notFound, error, setError, add, update, remove, clearCompleted, reorder } =
+    useListItems(id)
+
   const [filter, setFilter] = useState<Filter>('all')
-  const [confirmClear, setConfirmClear] = useState(false)
-  const [clearing, setClearing] = useState(false)
-  const [sharing, setSharing] = useState(false)
-  const [confirmLeave, setConfirmLeave] = useState(false)
-  const newItemRef = useRef<HTMLInputElement>(null)
+  const [renaming, setRenaming] = useState(false)
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const [busy, setBusy] = useState(false)
+  const addInputRef = useRef<HTMLInputElement>(null)
   usePageTitle(list?.name)
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
-
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      setLoading(true)
-      // RLS returns nothing for lists the user can't access, so another user's
-      // list id in the URL shows "not found" rather than their data.
-      const [listRes, itemsRes] = await Promise.all([
-        supabase.from('lists').select('id, user_id, name, created_at').eq('id', id).maybeSingle(),
-        supabase.from('items').select(ITEM_COLUMNS).eq('list_id', id).order('position'),
-      ])
-      if (cancelled) return
-      if (listRes.error?.code === '22P02' || (!listRes.error && !listRes.data)) setNotFound(true)
-      else if (listRes.error || itemsRes.error) setError('Could not load this list. Please refresh.')
-      else {
-        setList(listRes.data)
-        setItems(itemsRes.data ?? [])
-      }
-      setLoading(false)
-    }
-    load()
-    return () => { cancelled = true }
-  }, [id])
-
-  async function addItem(e: FormEvent) {
-    e.preventDefault()
-    const text = newText.trim()
-    if (!text) return setError('Type something to add an item.')
-    setAdding(true)
-    const { data, error } = await supabase.from('items').insert({ list_id: id, text, due_date: newDue || null }).select(ITEM_COLUMNS).single()
-    setAdding(false)
-    if (error) return setError('Could not add the item. Please try again.')
-    setError(null)
-    setNewText('')
-    setNewDue('')
-    setItems((prev) => [...prev, data])
-    announce(`Added "${data.text}".`)
-  }
-
-  async function updateItem(itemId: string, patch: Partial<Pick<Item, 'text' | 'done' | 'due_date' | 'position'>>) {
-    const before = items
-    setItems((prev) => prev.map((it) => (it.id === itemId ? { ...it, ...patch } : it)))
-    const { error } = await supabase.from('items').update(patch).eq('id', itemId)
-    if (error) {
-      setItems(before)
-      setError('Could not save your change. Please try again.')
-    }
-  }
-
-  async function deleteItem(item: Item) {
-    const before = items
-    setItems((prev) => prev.filter((it) => it.id !== item.id))
-    // The focused Delete button is gone; put focus somewhere predictable.
-    newItemRef.current?.focus()
-    const { error } = await supabase.from('items').delete().eq('id', item.id)
-    if (!error) announce(`Deleted "${item.text}".`)
-    if (error) {
-      setItems(before)
-      setError('Could not delete the item. Please try again.')
-    }
-  }
-
-  // Items are reordered within their group (open or done). The moved item gets a
-  // position halfway between its new neighbours, so only one row is updated.
-  function onDragEnd({ active, over }: DragEndEvent) {
-    if (!over || active.id === over.id) return
-    const moved = items.find((i) => i.id === active.id)
-    if (!moved) return
-    const group = sortItems(items).filter((i) => i.done === moved.done)
-    const from = group.findIndex((i) => i.id === active.id)
-    const to = group.findIndex((i) => i.id === over.id)
-    if (from < 0 || to < 0) return
-    const reordered = arrayMove(group, from, to)
-    const position = positionBetween(reordered[to - 1]?.position, reordered[to + 1]?.position)
-    updateItem(moved.id, { position })
-  }
-
-
-  const textOf = (itemId: string | number) => items.find((i) => i.id === itemId)?.text ?? 'item'
-  const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up "${textOf(active.id)}".`,
-    onDragOver: ({ active, over }) =>
-      over ? `"${textOf(active.id)}" is over "${textOf(over.id)}".` : `"${textOf(active.id)}" is no longer over a position.`,
-    onDragEnd: ({ active, over }) =>
-      over ? `"${textOf(active.id)}" was dropped at the position of "${textOf(over.id)}".` : `"${textOf(active.id)}" was dropped.`,
-    onDragCancel: ({ active }) => `Reordering cancelled. "${textOf(active.id)}" was returned to its place.`,
-  }
-
-  async function clearCompleted() {
-    setClearing(true)
-    const { error } = await supabase.from('items').delete().eq('list_id', id).eq('done', true)
-    setClearing(false)
-    setConfirmClear(false)
-    if (error) return setError('Could not clear completed items. Please try again.')
-    setItems((prev) => prev.filter((it) => !it.done))
-    announce('Completed items cleared.')
-    newItemRef.current?.focus()
-  }
-
-  async function leaveList() {
-    const { error } = await supabase.from('list_shares').delete().eq('list_id', id).eq('user_id', session!.user.id)
-    setConfirmLeave(false)
-    if (error) return setError('Could not leave the list. Please try again.')
-    navigate('/', { replace: true })
-  }
-
-  if (loading) return <p className="muted">Loading…</p>
-  if (notFound)
+  if (loading) return <p className="page muted">Loading…</p>
+  if (notFound || !list) {
     return (
-      <div className="card empty">
-        <p>This list doesn't exist or you don't have access to it.</p>
-        <Link to="/">← Back to your lists</Link>
+      <div className="page">
+        <EmptyState illustration="emptyList" title="List not found">
+          <p>This list doesn't exist or you don't have access to it.</p>
+          <Link to="/" className="btn btn-secondary">Back to overview</Link>
+        </EmptyState>
       </div>
     )
+  }
 
-  const isOwner = list?.user_id === session?.user.id
-  const sorted = sortItems(items)
-  const openCount = items.filter((i) => !i.done).length
-  const overdueCount = items.filter((i) => isOverdue(i)).length
-  const doneCount = items.length - openCount
-  const visible = filterItems(sorted, filter)
-  const visibleOpen = visible.filter((i) => !i.done)
-  const visibleDone = visible.filter((i) => i.done)
+  const isOwner = list.user_id === session?.user.id
+  const stats = listStats(items)
+  const visible = filterItems(sortItems(items), filter)
+  const visibleOpen = visible.filter((item) => !item.done)
+  const visibleDone = visible.filter((item) => item.done)
 
-  const row = (item: Item) => (
+  // ── Actions ──────────────────────────────────────────────────────────────
+  async function handleAdd(text: string, dueDate: string | null) {
+    const item = await add(text, dueDate)
+    if (item) announce(`Added "${item.text}".`)
+    return item !== null
+  }
+
+  function handleToggle(item: Item) {
+    update(item.id, { done: !item.done })
+    announce(item.done ? `"${item.text}" marked as not done.` : `"${item.text}" marked as done.`)
+  }
+
+  function handleDelete(item: Item) {
+    remove(item.id)
+    announce(`Deleted "${item.text}".`)
+    addInputRef.current?.focus() // the focused Delete button is gone; move focus somewhere predictable
+  }
+
+  async function handleRename(name: string) {
+    setRenaming(false)
+    try {
+      await lists.renameList(list!.id, name)
+      setList({ ...list!, name })
+      announce(`List renamed to "${name}".`)
+    } catch {
+      setError('Could not rename the list. Please try again.')
+    }
+  }
+
+  async function handleDeleteList() {
+    setBusy(true)
+    try {
+      await lists.deleteList(list!.id)
+      announce(`List "${list!.name}" deleted.`)
+      navigate('/', { replace: true })
+    } catch {
+      setError('Could not delete the list. Please try again.')
+      setBusy(false)
+      setDialog(null)
+    }
+  }
+
+  async function handleLeaveList() {
+    setBusy(true)
+    try {
+      await api.removeShare(list!.id, session!.user.id)
+      await lists.reload()
+      announce(`You left "${list!.name}".`)
+      navigate('/', { replace: true })
+    } catch {
+      setError('Could not leave the list. Please try again.')
+      setBusy(false)
+      setDialog(null)
+    }
+  }
+
+  async function handleClearCompleted() {
+    setDialog(null)
+    await clearCompleted()
+    announce('Completed items cleared.')
+    addInputRef.current?.focus()
+  }
+
+  const renderRow = (item: Item) => (
     <ItemRow
       key={item.id}
       item={item}
-      onToggle={(it) => {
-        updateItem(it.id, { done: !it.done })
-        announce(it.done ? `"${it.text}" marked as not done.` : `"${it.text}" marked as done.`)
-      }}
-      onSave={(it, patch) => updateItem(it.id, patch)}
-      onDelete={deleteItem}
+      onToggle={handleToggle}
+      onSave={(it, changes) => update(it.id, changes)}
+      onDelete={handleDelete}
     />
   )
 
-  const sortableGroup = (group: Item[]) => (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-      onDragEnd={onDragEnd}
-      accessibility={{
-        announcements,
-        screenReaderInstructions: {
-          draggable:
-            'To reorder, press Space or Enter to pick up the item, use the Up and Down arrow keys to move it, then press Space or Enter again to drop it. Press Escape to cancel.',
-        },
-      }}
-    >
-      <SortableContext items={group.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-        <ul className="items">{group.map(row)}</ul>
-      </SortableContext>
-    </DndContext>
-  )
-
-  const emptyMessage =
-    items.length === 0
-      ? 'No items yet. Add your first one above.'
-      : filter === 'open'
-        ? 'All done! 🎉'
-        : filter === 'done'
-          ? 'Nothing completed yet.'
-          : ''
-
+  // ── Page ─────────────────────────────────────────────────────────────────
   return (
-    <>
-      <Link to="/" className="back">← All lists</Link>
-      <div className="list-header">
-        <h1>{list?.name}</h1>
-        <div className="badges">
-          {!isOwner && <span className="badge badge-shared">Shared with you</span>}
-          {overdueCount > 0 && <span className="badge badge-overdue">{overdueCount} overdue</span>}
-          <span className={`badge ${openCount === 0 ? 'zero' : ''}`}>{openCount} open</span>
-          {isOwner ? (
-            <button className="btn-secondary btn-sm" onClick={() => setSharing(true)}>Share</button>
-          ) : (
-            <button className="btn-secondary btn-sm" onClick={() => setConfirmLeave(true)}>Leave list</button>
-          )}
-        </div>
-      </div>
+    <div className="page">
+      <Link to="/" className="back-link">
+        <Icon name="arrowLeft" size={16} /> All lists
+      </Link>
 
-      <form className="row-form" onSubmit={addItem}>
-        <input
-          type="text"
-          placeholder="Add an item…"
-          aria-label="New item"
-          ref={newItemRef}
-          value={newText}
-          maxLength={500}
-          autoFocus
-          onChange={(e) => setNewText(e.target.value)}
-        />
-        <input
-          type="date"
-          className="date-input"
-          aria-label="Due date (optional)"
-          title="Due date (optional)"
-          value={newDue}
-          onChange={(e) => setNewDue(e.target.value)}
-        />
-        <button type="submit" className="btn-primary" disabled={adding}>
-          {adding ? 'Adding…' : '+ Add'}
-        </button>
-      </form>
+      <header className="list-header">
+        <div className="list-title-row">
+          {renaming ? (
+            <InlineEdit
+              className="title-edit"
+              initialValue={list.name}
+              label="List name"
+              maxLength={100}
+              onSave={handleRename}
+              onCancel={() => setRenaming(false)}
+            />
+          ) : (
+            <h1 className="display list-title">{list.name}</h1>
+          )}
+          <div className="list-actions">
+            {isOwner ? (
+              <>
+                <button type="button" className="btn btn-secondary btn-small" onClick={() => setDialog('share')}>
+                  <Icon name="share" size={16} /> Share
+                </button>
+                <button type="button" className="icon-btn" onClick={() => setRenaming(true)} aria-label="Rename list" title="Rename list">
+                  <Icon name="pencil" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn icon-btn-danger"
+                  onClick={() => setDialog('deleteList')}
+                  aria-label="Delete list"
+                  title="Delete list"
+                >
+                  <Icon name="trash" />
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => setDialog('leaveList')}>
+                <Icon name="door" size={16} /> Leave list
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="list-stats">
+          <ProgressRing value={progress(stats)} label={`${stats.done} of ${stats.total} items done`} />
+          <div>
+            <p className="list-stats-main">
+              {stats.total === 0 ? (
+                'No items yet'
+              ) : (
+                <>
+                  {stats.done} of {stats.total} done
+                  <span className="muted"> · {stats.open} open</span>
+                </>
+              )}
+            </p>
+            <div className="list-stats-tags">
+              {!isOwner && (
+                <span className="tag tag-shared">
+                  <Icon name="users" size={13} /> Shared with you
+                </span>
+              )}
+              {stats.overdue > 0 && <span className="tag tag-overdue">{stats.overdue} overdue</span>}
+              {stats.dueToday > 0 && <span className="tag tag-today">{stats.dueToday} due today</span>}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <AddItemForm ref={addInputRef} onAdd={handleAdd} onEmpty={() => setError('Type something to add an item.')} />
 
       {error && <p className="alert alert-error" role="alert">{error}</p>}
 
       {items.length > 0 && (
         <div className="toolbar">
-          <div className="segmented" role="group" aria-label="Filter items">
-            {FILTERS.map((f) => (
-              <button
-                key={f.value}
-                className={filter === f.value ? 'active' : ''}
-                aria-pressed={filter === f.value}
-                onClick={() => setFilter(f.value)}
-              >
-                {f.label}
-                <span className="count">
-                  {f.value === 'all' ? items.length : f.value === 'open' ? openCount : doneCount}
-                </span>
-              </button>
-            ))}
-          </div>
-          <button className="btn-ghost" onClick={() => setConfirmClear(true)} disabled={doneCount === 0}>
-            Clear completed
+          <FilterTabs value={filter} onChange={setFilter} counts={{ all: stats.total, open: stats.open, done: stats.done }} />
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => setDialog('clearCompleted')} disabled={stats.done === 0}>
+            <Icon name="sweep" size={16} /> Clear completed
           </button>
         </div>
       )}
 
-      <div className="card">
-        {visible.length === 0 ? (
-          <p className="empty" style={{ margin: 0 }}>{emptyMessage}</p>
+      <section className="items-panel" aria-label="Items">
+        {items.length === 0 ? (
+          <EmptyState illustration="emptyList" title="Nothing here yet">
+            <p>Add your first item above. You can give it a due date too.</p>
+          </EmptyState>
+        ) : visible.length === 0 ? (
+          filter === 'open' ? (
+            <EmptyState illustration="allDone" title="All done!">
+              <p>Every item in this list is ticked off. Nice work.</p>
+            </EmptyState>
+          ) : (
+            <p className="items-note">Nothing completed yet. Tick an item and it'll show up here.</p>
+          )
         ) : (
           <>
-            {visibleOpen.length > 0 && sortableGroup(visibleOpen)}
-            {filter === 'all' && visibleOpen.length === 0 && <p className="muted" style={{ margin: 0 }}>All done! 🎉</p>}
+            {visibleOpen.length > 0 && (
+              <SortableGroup items={visibleOpen} onReorder={reorder}>
+                {visibleOpen.map(renderRow)}
+              </SortableGroup>
+            )}
+            {filter === 'all' && visibleOpen.length === 0 && (
+              <p className="items-note items-note-done">
+                <Icon name="check" size={16} /> All done! Everything here is ticked off.
+              </p>
+            )}
             {visibleDone.length > 0 && (
               <>
-                {filter === 'all' && <p className="section-label">Done ({visibleDone.length})</p>}
-                {sortableGroup(visibleDone)}
+                {filter === 'all' && <h2 className="eyebrow items-divider">Done · {visibleDone.length}</h2>}
+                <SortableGroup items={visibleDone} onReorder={reorder}>
+                  {visibleDone.map(renderRow)}
+                </SortableGroup>
               </>
             )}
           </>
         )}
-      </div>
+      </section>
 
-      {sharing && list && <ShareDialog listId={list.id} listName={list.name} onClose={() => setSharing(false)} />}
-
-      {confirmLeave && (
+      {dialog === 'share' && <ShareDialog listId={list.id} listName={list.name} onClose={() => setDialog(null)} />}
+      {dialog === 'deleteList' && (
+        <ConfirmDialog
+          title="Delete this list?"
+          message={`“${list.name}” and all ${stats.total} of its items will be permanently deleted.`}
+          confirmLabel="Delete list"
+          busy={busy}
+          onConfirm={handleDeleteList}
+          onCancel={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'leaveList' && (
         <ConfirmDialog
           title="Leave this list?"
-          message="You will lose access to it until the owner shares it with you again."
+          message="You'll lose access until the owner shares it with you again."
           confirmLabel="Leave list"
-          onConfirm={leaveList}
-          onCancel={() => setConfirmLeave(false)}
+          busy={busy}
+          onConfirm={handleLeaveList}
+          onCancel={() => setDialog(null)}
         />
       )}
-
-      {confirmClear && (
+      {dialog === 'clearCompleted' && (
         <ConfirmDialog
           title="Clear completed items?"
-          message={`${doneCount} completed ${doneCount === 1 ? 'item' : 'items'} will be permanently deleted.`}
+          message={`${stats.done} completed ${stats.done === 1 ? 'item' : 'items'} will be permanently deleted.`}
           confirmLabel="Clear completed"
-          busy={clearing}
-          onConfirm={clearCompleted}
-          onCancel={() => setConfirmClear(false)}
+          onConfirm={handleClearCompleted}
+          onCancel={() => setDialog(null)}
         />
       )}
-    </>
+    </div>
   )
 }

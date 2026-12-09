@@ -1,27 +1,31 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
 import { usePageTitle } from '../lib/a11y'
-import { ThemeToggle } from '../components/ThemeToggle'
 import { useAuth } from '../lib/auth'
+import { supabase } from '../lib/supabase'
+import { AuthLayout } from '../components/layout/AuthLayout'
+import { Field } from '../components/ui/Field'
 
-// The emailed link signs the user in with a short-lived recovery session,
-// then lands here so they can choose a new password.
+/**
+ * Landing page for the emailed reset link. The link signs the user in with a
+ * short-lived recovery session; here they choose a new password.
+ */
 export function ResetPassword() {
+  usePageTitle('Choose a new password')
   const { session, loading } = useAuth()
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
-  usePageTitle('Choose a new password')
   const [busy, setBusy] = useState(false)
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault()
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
     setError(null)
     if (!password || !confirm) return setError('Please fill in both fields.')
     if (password.length < 6) return setError('Password must be at least 6 characters.')
     if (password !== confirm) return setError("The passwords don't match.")
+
     setBusy(true)
     const { error } = await supabase.auth.updateUser({ password })
     setBusy(false)
@@ -30,34 +34,48 @@ export function ResetPassword() {
     navigate('/', { replace: true })
   }
 
-  if (loading) return <p className="center muted">Loading…</p>
+  if (loading) return <p className="center-note">Loading…</p>
+
+  const errorId = error ? 'form-error' : undefined
 
   return (
-    <main className="auth-page" id="main">
-      <ThemeToggle className="auth-theme" />
+    <AuthLayout>
       {!session ? (
-        <div className="card auth-card">
-          <h1>Link expired</h1>
-          <p className="muted">This reset link is invalid or has expired.</p>
-          <p className="switch"><Link to="/forgot-password">Request a new link</Link></p>
-        </div>
+        <>
+          <h1 className="display auth-title">Link expired</h1>
+          <p className="lede auth-lede">This reset link is invalid or has expired.</p>
+          <Link to="/forgot-password" className="btn btn-primary btn-block">Request a new link</Link>
+        </>
       ) : (
-        <form className="card auth-card" onSubmit={onSubmit} noValidate>
-          <h1>Choose a new password</h1>
-          <p className="muted">For {session.user.email}</p>
+        <form onSubmit={handleSubmit} noValidate>
+          <h1 className="display auth-title">Choose a new password</h1>
+          <p className="lede auth-lede">For {session.user.email}</p>
           {error && <p className="alert alert-error" role="alert" id="form-error">{error}</p>}
-          <label htmlFor="new-password">New password</label>
-          <input id="new-password"
-          aria-invalid={!!error}
-          aria-describedby={error ? "form-error" : undefined} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
-          <label htmlFor="confirm-password">Confirm new password</label>
-          <input id="confirm-password"
-          aria-invalid={!!error}
-          aria-describedby={error ? "form-error" : undefined} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          <small className="muted">At least 6 characters.</small>
-          <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
+          <Field
+            id="new-password"
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            errorId={errorId}
+            hint="At least 6 characters."
+            autoFocus
+          />
+          <Field
+            id="confirm-password"
+            label="Confirm new password"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            errorId={errorId}
+          />
+          <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+            {busy ? 'Saving…' : 'Save new password'}
+          </button>
         </form>
       )}
-    </main>
+    </AuthLayout>
   )
 }

@@ -1,0 +1,104 @@
+/*
+ * Design tokens: every colour, font and radius the app uses.
+ * Components only ever reference these variables, so changing the look or
+ * adding a theme happens here.
+ *
+ * Light = warm paper; dark = warm charcoal. Text colours are chosen to meet
+ * WCAG AA contrast (4.5:1) on the backgrounds they're used on.
+ */
+
+:root {
+  /* Fonts (self-hosted via @fontsource, imported in main.tsx) */
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-body: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Shape */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+
+  /* Sizes */
+  --topbar-height: 60px;
+  --sidebar-width: 272px;
+  --content-width: 780px;
+
+  /* Light theme colours */
+  --paper: #f6f1e8;
+  --paper-deep: #eee6d8;
+  --surface: #fffdf9;
+  --ink: #2a241d;
+  --ink-soft: #62584b;
+  --line: #e4d9c8;
+  --line-strong: #cfc1ac;
+  --hover: #f0e8db;
+
+  --accent: #a84a22;
+  --accent-strong: #b04a26;
+  --accent-strong-hover: #943c1c;
+  --accent-soft: #f8e6db;
+  --on-accent: #ffffff;
+
+  --done-ink: #766b5d;
+  --success: #3f6b3a;
+  --danger: #b3261e;
+  --danger-strong: #b3261e;
+  --danger-soft: #f8e0db;
+  --today: #8a5a00;
+  --today-soft: #f6e9c6;
+  --shared: #6e3f72;
+  --shared-soft: #f0e1ef;
+  --info: #2d5b8a;
+  --info-soft: #e2ecf6;
+
+  --shadow-sm: 0 1px 2px rgba(60, 40, 20, 0.06);
+  --shadow: 0 2px 6px rgba(60, 40, 20, 0.06), 0 10px 28px rgba(60, 40, 20, 0.07);
+  --shadow-lg: 0 24px 60px rgba(40, 25, 10, 0.22);
+  --backdrop: rgba(42, 36, 29, 0.42);
+  --focus-ring: 0 0 0 3px rgba(176, 74, 38, 0.35);
+
+  --illus-paper: var(--surface);
+  --illus-shadow: rgba(42, 36, 29, 0.08);
+  --illus-accent-soft: var(--accent-soft);
+
+  color-scheme: light;
+}
+
+/* Dark theme. lib/theme.ts sets data-theme on <html>, following the system setting unless the user picked one. */
+:root[data-theme='dark'] {
+  --paper: #1b1814;
+  --paper-deep: #16130f;
+  --surface: #241f19;
+  --ink: #f2ebdf;
+  --ink-soft: #b9ad9b;
+  --line: #3a3229;
+  --line-strong: #52483c;
+  --hover: #2e2820;
+
+  --accent: #ed9a76;
+  --accent-strong: #b04a26;
+  --accent-strong-hover: #c45a33;
+  --accent-soft: #4a2c1e;
+  --on-accent: #ffffff;
+
+  --done-ink: #968a79;
+  --success: #93c48a;
+  --danger: #ff9d8c;
+  --danger-strong: #c0352b;
+  --danger-soft: #46221d;
+  --today: #ecc66b;
+  --today-soft: #3e3217;
+  --shared: #dcb4e0;
+  --shared-soft: #3b2a3d;
+  --info: #a9c9ff;
+  --info-soft: #1e2d42;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --focus-ring: 0 0 0 3px rgba(237, 154, 118, 0.45);
+
+  --illus-shadow: rgba(0, 0, 0, 0.3);
+
+  color-scheme: dark;
+}

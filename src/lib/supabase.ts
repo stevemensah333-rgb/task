@@ -14,15 +14,3 @@ if (!url || !anonKey) {
 export const supabase = createClient(url, anonKey, {
   auth: { persistSession: true, autoRefreshToken: true },
 })
-
-export type List = { id: string; user_id: string; name: string; created_at: string }
-export type Item = {
-  id: string
-  list_id: string
-  text: string
-  done: boolean
-  due_date: string | null
-  position: number
-  created_at: string
-}
-export const ITEM_COLUMNS = 'id, list_id, text, done, due_date, position, created_at'

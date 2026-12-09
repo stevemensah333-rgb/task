@@ -1,0 +1,113 @@
+/* Page frames: top bar, sidebar + main area, and the auth split screen. */
+
+/* ── Top bar ─────────────────────────────────────────────────────────────── */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  height: var(--topbar-height);
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0 1rem 0 1.25rem;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  font-family: var(--font-display); font-weight: 620; font-size: 1.35rem; letter-spacing: -0.01em;
+  color: var(--ink); text-decoration: none;
+}
+.brand-mark {
+  display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-strong); color: var(--on-accent);
+}
+.brand-large { font-size: 1.6rem; }
+.brand-large .brand-mark { width: 34px; height: 34px; }
+.topbar-actions { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.topbar-email {
+  margin-right: 0.5rem; font-size: 0.88rem; color: var(--ink-soft);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 32ch;
+}
+
+/* ── App shell: sidebar + main ───────────────────────────────────────────── */
+.app-shell { display: grid; grid-template-columns: var(--sidebar-width) 1fr; min-height: calc(100vh - var(--topbar-height)); }
+.app-main { min-width: 0; padding: 2.5rem clamp(1rem, 4vw, 3.5rem) 5rem; }
+.page { max-width: var(--content-width); margin: 0 auto; }
+
+.sidebar {
+  position: sticky; top: var(--topbar-height);
+  height: calc(100vh - var(--topbar-height));
+  overflow-y: auto;
+  display: flex; flex-direction: column;
+  padding: 1.25rem 0.9rem 1rem;
+  background: var(--paper-deep);
+  border-right: 1px solid var(--line);
+}
+.sidebar-heading { padding: 1.25rem 0.6rem 0.4rem; }
+.sidebar-note { padding: 0.25rem 0.6rem; font-size: 0.9rem; }
+.sidebar-new-list { margin-top: auto; padding-top: 1.25rem; }
+.nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.nav-link {
+  position: relative;
+  display: flex; align-items: center; gap: 0.6rem;
+  min-height: 40px; padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-sm);
+  color: var(--ink); text-decoration: none; font-weight: 500;
+}
+.nav-link:hover { background: var(--hover); }
+.nav-link.active { background: var(--surface); box-shadow: var(--shadow-sm); font-weight: 650; }
+.nav-link.active svg { color: var(--accent); }
+.nav-link-home { color: var(--ink-soft); }
+.nav-link-home.active { color: var(--ink); }
+.nav-link-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-count {
+  min-width: 1.6rem; padding: 0 0.45rem; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 650; text-align: center; line-height: 1.5rem;
+  background: var(--line); color: var(--ink-soft);
+}
+.nav-link.active .nav-count { background: var(--accent-soft); color: var(--accent); }
+
+/* Back link is only needed on phones, where there's no sidebar. */
+.back-link { display: none; }
+
+/* ── Auth split screen ───────────────────────────────────────────────────── */
+.auth-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
+.auth-panel {
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 2.5rem clamp(2rem, 5vw, 4.5rem);
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--accent-soft) 85%, transparent), transparent 60%),
+    var(--paper-deep);
+  border-right: 1px solid var(--line);
+  color: var(--ink);
+}
+.auth-panel-body { display: grid; gap: 1.5rem; max-width: 30rem; padding-bottom: 3rem; }
+.auth-panel .illustration { color: var(--ink-soft); }
+.auth-tagline {
+  text-wrap: balance;
+  font-family: var(--font-display); font-weight: 520;
+  font-size: clamp(1.8rem, 1.2rem + 2vw, 2.6rem); line-height: 1.15; letter-spacing: -0.015em;
+}
+.auth-points { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; color: var(--ink-soft); }
+.auth-points li { display: flex; gap: 0.6rem; align-items: baseline; }
+.auth-points li::before { content: '✓'; color: var(--accent); font-weight: 700; }
+.auth-main { display: flex; flex-direction: column; padding: 1.25rem clamp(1.25rem, 5vw, 4rem) 3rem; }
+.auth-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.auth-mobile-brand { visibility: hidden; }
+.auth-card { width: 100%; max-width: 400px; margin: auto; padding: 2rem 0; }
+
+/* ── Small screens ───────────────────────────────────────────────────────── */
+@media (max-width: 899px) {
+  .app-shell { display: block; }
+  .sidebar { display: none; }
+  .app-main { padding: 1.5rem 1rem 4rem; }
+  .back-link {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    margin-bottom: 1rem; font-weight: 600; text-decoration: none;
+  }
+  .topbar-email { display: none; }
+
+  .auth-shell { display: block; }
+  .auth-panel { display: none; }
+  .auth-mobile-brand { visibility: visible; }
+  .auth-card { margin: 2rem auto 0; }
+}

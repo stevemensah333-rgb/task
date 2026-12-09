@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { filterItems, formatDue, isOverdue, positionBetween, sortItems, todayISO } from '../items'
-import type { Item } from '../supabase'
+import { filterItems, formatDue, isDueToday, isOverdue, listStats, positionBetween, progress, sortItems, todayISO } from '../items'
+import type { Item } from '../types'
 
 const item = (over: Partial<Item>): Item => ({
   id: Math.random().toString(36).slice(2),
@@ -55,9 +55,30 @@ describe('isOverdue', () => {
 })
 
 describe('formatDue', () => {
-  it('says "Due today" for today', () => expect(formatDue('2026-03-10', '2026-03-10')).toBe('Due today'))
+  it('says "Today" for today', () => expect(formatDue('2026-03-10', '2026-03-10')).toBe('Today'))
+  it('says "Tomorrow" for the next day', () => expect(formatDue('2026-03-11', '2026-03-10')).toBe('Tomorrow'))
+  it('handles tomorrow across a month boundary', () => expect(formatDue('2026-04-01', '2026-03-31')).toBe('Tomorrow'))
   it('prefixes past dates with Overdue', () => expect(formatDue('2026-03-01', '2026-03-10')).toMatch(/^Overdue · /))
-  it('prefixes future dates with Due', () => expect(formatDue('2026-03-20', '2026-03-10')).toMatch(/^Due /))
+  it('shows later dates as a plain date', () => expect(formatDue('2026-03-20', '2026-03-10')).not.toMatch(/Overdue|Today|Tomorrow/))
+})
+
+describe('isDueToday', () => {
+  it('is true for an open item due today', () => expect(isDueToday({ done: false, due_date: '2026-03-10' }, '2026-03-10')).toBe(true))
+  it('is false once done', () => expect(isDueToday({ done: true, due_date: '2026-03-10' }, '2026-03-10')).toBe(false))
+})
+
+describe('listStats and progress', () => {
+  const today = '2026-03-10'
+  const items = [
+    { done: true, due_date: null },
+    { done: false, due_date: '2026-03-01' },
+    { done: false, due_date: today },
+    { done: false, due_date: null },
+  ]
+  it('counts totals, open, done, overdue and due today', () =>
+    expect(listStats(items, today)).toEqual({ total: 4, open: 3, done: 1, overdue: 1, dueToday: 1 }))
+  it('progress is the share of items done', () => expect(progress({ total: 4, done: 1 })).toBe(0.25))
+  it('progress of an empty list is 0', () => expect(progress({ total: 0, done: 0 })).toBe(0))
 })
 
 describe('positionBetween', () => {

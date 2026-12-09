@@ -1,3 +1,4 @@
+import { APP_NAME } from './brand'
 import { useEffect } from 'react'
 
 /** Speak a short status message to screen readers via the polite live region in App. */
@@ -12,6 +13,6 @@ export function announce(message: string) {
 /** Set the browser tab title for the current page. */
 export function usePageTitle(title: string | undefined) {
   useEffect(() => {
-    document.title = title ? `${title} · To-Do` : 'To-Do'
+    document.title = title ? `${title} · ${APP_NAME}` : APP_NAME
   }, [title])
 }
