@@ -28,6 +28,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      <div id="announcer" className="sr-only" role="status" aria-live="polite" aria-atomic="true" />
     </AuthProvider>
   )
 }

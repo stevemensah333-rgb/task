@@ -271,3 +271,14 @@ h3.section-label { font-weight: 600; }
 /* Theme toggle */
 .theme-toggle { min-width: 44px; padding: 0.4rem 0.6rem; font-size: 1.05rem; }
 .auth-theme { position: fixed; top: 0.75rem; right: 0.75rem; }
+
+/* Accessibility */
+.skip-link {
+  position: absolute; left: 0.5rem; top: -3rem; z-index: 100;
+  background: var(--btn-primary); color: #fff; padding: 0.5rem 0.9rem; border-radius: 8px; text-decoration: none;
+}
+.skip-link:focus { top: 0.5rem; }
+main:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

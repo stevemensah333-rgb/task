@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { usePageTitle } from '../lib/a11y'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { EMAIL_RE } from '../lib/authErrors'
 
 export function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
+  usePageTitle('Reset password')
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -43,9 +45,11 @@ export function ForgotPassword() {
         ) : (
           <>
             <p className="muted">Enter your account email and we'll send you a reset link.</p>
-            {error && <p className="alert alert-error" role="alert">{error}</p>}
+            {error && <p className="alert alert-error" role="alert" id="form-error">{error}</p>}
             <label htmlFor="email">Email</label>
-            <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+            <input id="email"
+          aria-invalid={!!error}
+          aria-describedby={error ? "form-error" : undefined} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
             <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
             <p className="muted switch"><Link to="/login">Back to log in</Link></p>
           </>

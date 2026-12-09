@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useAuth } from '../lib/auth'
+import { announce, usePageTitle } from '../lib/a11y'
 
 type ListRow = { id: string; user_id: string; name: string; created_at: string; openCount: number }
 
 export function ListsPage() {
   const { session } = useAuth()
   const userId = session?.user.id
+  usePageTitle('Your lists')
   const [lists, setLists] = useState<ListRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -56,6 +58,7 @@ export function ListsPage() {
     setError(null)
     setNewName('')
     setLists((prev) => [...prev, { ...data, openCount: 0 }])
+    announce(`List "${data.name}" created.`)
   }
 
   function startRename(list: ListRow) {
@@ -70,6 +73,7 @@ export function ListsPage() {
     if (!name || !original || name === original.name) return
     setLists((prev) => prev.map((l) => (l.id === id ? { ...l, name } : l)))
     const { error } = await supabase.from('lists').update({ name }).eq('id', id)
+    if (!error) announce(`List renamed to "${name}".`)
     if (error) {
       setError('Could not rename the list. Please try again.')
       setLists((prev) => prev.map((l) => (l.id === id ? { ...l, name: original.name } : l)))
@@ -82,7 +86,10 @@ export function ListsPage() {
     const { error } = await supabase.from('lists').delete().eq('id', toDelete.id)
     setDeleting(false)
     if (error) setError('Could not delete the list. Please try again.')
-    else setLists((prev) => prev.filter((l) => l.id !== toDelete.id))
+    else {
+      setLists((prev) => prev.filter((l) => l.id !== toDelete.id))
+      announce(`List "${toDelete.name}" deleted.`)
+    }
     setToDelete(null)
   }
 
@@ -133,11 +140,11 @@ export function ListsPage() {
                 </form>
               ) : (
                 <>
-                  <Link to={`/lists/${list.id}`}>{list.name}</Link>
-                  <span className={`badge ${list.openCount === 0 ? 'zero' : ''}`}>
+                  <Link to={`/lists/${list.id}`} aria-label={`${list.name}, ${list.openCount} open ${list.openCount === 1 ? 'item' : 'items'}${list.user_id !== userId ? ', shared with you' : ''}`}>{list.name}</Link>
+                  <span className={`badge ${list.openCount === 0 ? 'zero' : ''}`} aria-hidden="true">
                     {list.openCount} open
                   </span>
-                  {list.user_id !== userId && <span className="badge badge-shared">Shared</span>}
+                  {list.user_id !== userId && <span className="badge badge-shared" aria-hidden="true">Shared</span>}
                   {list.user_id === userId && (
                     <div className="actions">
                       <button className="btn-ghost" onClick={() => startRename(list)} aria-label={`Rename ${list.name}`}>

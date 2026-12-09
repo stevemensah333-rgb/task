@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { usePageTitle } from '../lib/a11y'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { EMAIL_RE, friendlyError, type Mode } from '../lib/authErrors'
 
@@ -13,6 +14,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false)
 
   const isLogin = mode === 'login'
+  usePageTitle(isLogin ? 'Log in' : 'Sign up')
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -58,12 +60,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <h1>{isLogin ? 'Log in' : 'Create your account'}</h1>
         <p className="muted">{isLogin ? 'Welcome back to your to-do lists.' : 'Sign up to start making lists.'}</p>
 
-        {error && <p className="alert alert-error" role="alert">{error}</p>}
+        {error && <p className="alert alert-error" role="alert" id="form-error">{error}</p>}
         {info && <p className="alert alert-info" role="status">{info}</p>}
 
         <label htmlFor="email">Email</label>
         <input
           id="email"
+          aria-invalid={!!error}
+          aria-describedby={error ? "form-error" : undefined}
           type="email"
           autoComplete="email"
           value={email}
@@ -74,6 +78,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <label htmlFor="password">Password</label>
         <input
           id="password"
+          aria-invalid={!!error}
+          aria-describedby={error ? "form-error" : undefined}
           type="password"
           autoComplete={isLogin ? 'current-password' : 'new-password'}
           value={password}

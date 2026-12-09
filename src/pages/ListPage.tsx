@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ITEM_COLUMNS, supabase, type Item, type List } from '../lib/supabase'
 import { filterItems, isOverdue, positionBetween, sortItems, type Filter } from '../lib/items'
@@ -19,6 +19,7 @@ import { restrictToVerticalAxis, restrictToParentElement } from '@dnd-kit/modifi
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ShareDialog } from '../components/ShareDialog'
 import { useAuth } from '../lib/auth'
+import { announce, usePageTitle } from '../lib/a11y'
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -43,6 +44,8 @@ export function ListPage() {
   const [clearing, setClearing] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
+  const newItemRef = useRef<HTMLInputElement>(null)
+  usePageTitle(list?.name)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -85,6 +88,7 @@ export function ListPage() {
     setNewText('')
     setNewDue('')
     setItems((prev) => [...prev, data])
+    announce(`Added "${data.text}".`)
   }
 
   async function updateItem(itemId: string, patch: Partial<Pick<Item, 'text' | 'done' | 'due_date' | 'position'>>) {
@@ -100,7 +104,10 @@ export function ListPage() {
   async function deleteItem(item: Item) {
     const before = items
     setItems((prev) => prev.filter((it) => it.id !== item.id))
+    // The focused Delete button is gone; put focus somewhere predictable.
+    newItemRef.current?.focus()
     const { error } = await supabase.from('items').delete().eq('id', item.id)
+    if (!error) announce(`Deleted "${item.text}".`)
     if (error) {
       setItems(before)
       setError('Could not delete the item. Please try again.')
@@ -122,6 +129,7 @@ export function ListPage() {
     updateItem(moved.id, { position })
   }
 
+
   const textOf = (itemId: string | number) => items.find((i) => i.id === itemId)?.text ?? 'item'
   const announcements: Announcements = {
     onDragStart: ({ active }) => `Picked up "${textOf(active.id)}".`,
@@ -139,6 +147,8 @@ export function ListPage() {
     setConfirmClear(false)
     if (error) return setError('Could not clear completed items. Please try again.')
     setItems((prev) => prev.filter((it) => !it.done))
+    announce('Completed items cleared.')
+    newItemRef.current?.focus()
   }
 
   async function leaveList() {
@@ -170,7 +180,10 @@ export function ListPage() {
     <ItemRow
       key={item.id}
       item={item}
-      onToggle={(it) => updateItem(it.id, { done: !it.done })}
+      onToggle={(it) => {
+        updateItem(it.id, { done: !it.done })
+        announce(it.done ? `"${it.text}" marked as not done.` : `"${it.text}" marked as done.`)
+      }}
       onSave={(it, patch) => updateItem(it.id, patch)}
       onDelete={deleteItem}
     />
@@ -227,6 +240,7 @@ export function ListPage() {
           type="text"
           placeholder="Add an item…"
           aria-label="New item"
+          ref={newItemRef}
           value={newText}
           maxLength={500}
           autoFocus

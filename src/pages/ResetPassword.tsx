@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { usePageTitle } from '../lib/a11y'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useAuth } from '../lib/auth'
 
@@ -12,6 +13,7 @@ export function ResetPassword() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
+  usePageTitle('Choose a new password')
   const [busy, setBusy] = useState(false)
 
   async function onSubmit(e: FormEvent) {
@@ -43,11 +45,15 @@ export function ResetPassword() {
         <form className="card auth-card" onSubmit={onSubmit} noValidate>
           <h1>Choose a new password</h1>
           <p className="muted">For {session.user.email}</p>
-          {error && <p className="alert alert-error" role="alert">{error}</p>}
+          {error && <p className="alert alert-error" role="alert" id="form-error">{error}</p>}
           <label htmlFor="new-password">New password</label>
-          <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+          <input id="new-password"
+          aria-invalid={!!error}
+          aria-describedby={error ? "form-error" : undefined} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
           <label htmlFor="confirm-password">Confirm new password</label>
-          <input id="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <input id="confirm-password"
+          aria-invalid={!!error}
+          aria-describedby={error ? "form-error" : undefined} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           <small className="muted">At least 6 characters.</small>
           <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
         </form>
