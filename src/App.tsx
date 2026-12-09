@@ -1,3 +1,27 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './lib/auth'
+import { RedirectIfAuthed, RequireAuth } from './components/RequireAuth'
+import { Layout } from './components/Layout'
+import { AuthForm } from './pages/AuthForm'
+import { ListsPage } from './pages/ListsPage'
+
 export default function App() {
-  return <h1>To-Do</h1>
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<RedirectIfAuthed />}>
+            <Route path="/login" element={<AuthForm mode="login" />} />
+            <Route path="/signup" element={<AuthForm mode="signup" />} />
+          </Route>
+          <Route element={<RequireAuth />}>
+            <Route element={<Layout />}>
+              <Route path="/" element={<ListsPage />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
 }

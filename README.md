@@ -21,10 +21,15 @@ Requirements: Node.js 20+ and a Supabase project (the free tier is fine).
    cp .env.example .env.local
    ```
 3. Create the database tables: in the Supabase dashboard open **SQL Editor**, paste the contents of [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql) and click **Run**. This creates the `lists` and `items` tables with row-level security.
-4. Start the dev server:
+4. (Recommended) In **Authentication → Sign In / Providers → Email**, turn off **Confirm email** so new users can log in right away. If it's on, the app tells new users to check their inbox.
+5. Start the dev server:
    ```bash
    npm run dev
    ```
+
+## Features
+
+- **Accounts:** sign up, log in and log out with email and password. The session survives page refreshes. Signed-out visitors are redirected to the login page. Clear errors for wrong credentials, duplicate accounts and empty fields.
 
 ## Security
 
