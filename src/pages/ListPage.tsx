@@ -1,8 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ITEM_COLUMNS, supabase, type Item, type List } from '../lib/supabase'
-import { filterItems, isOverdue, sortItems, type Filter } from '../lib/items'
+import { filterItems, isOverdue, positionBetween, sortItems, type Filter } from '../lib/items'
 import { ItemRow } from '../components/ItemRow'
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { restrictToVerticalAxis, restrictToParentElement } from '@dnd-kit/modifiers'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 
 const FILTERS: { value: Filter; label: string }[] = [
@@ -24,6 +37,12 @@ export function ListPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [confirmClear, setConfirmClear] = useState(false)
   const [clearing, setClearing] = useState(false)
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -82,6 +101,31 @@ export function ListPage() {
     }
   }
 
+  // Items are reordered within their group (open or done). The moved item gets a
+  // position halfway between its new neighbours, so only one row is updated.
+  function onDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return
+    const moved = items.find((i) => i.id === active.id)
+    if (!moved) return
+    const group = sortItems(items).filter((i) => i.done === moved.done)
+    const from = group.findIndex((i) => i.id === active.id)
+    const to = group.findIndex((i) => i.id === over.id)
+    if (from < 0 || to < 0) return
+    const reordered = arrayMove(group, from, to)
+    const position = positionBetween(reordered[to - 1]?.position, reordered[to + 1]?.position)
+    updateItem(moved.id, { position })
+  }
+
+  const textOf = (itemId: string | number) => items.find((i) => i.id === itemId)?.text ?? 'item'
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `Picked up "${textOf(active.id)}".`,
+    onDragOver: ({ active, over }) =>
+      over ? `"${textOf(active.id)}" is over "${textOf(over.id)}".` : `"${textOf(active.id)}" is no longer over a position.`,
+    onDragEnd: ({ active, over }) =>
+      over ? `"${textOf(active.id)}" was dropped at the position of "${textOf(over.id)}".` : `"${textOf(active.id)}" was dropped.`,
+    onDragCancel: ({ active }) => `Reordering cancelled. "${textOf(active.id)}" was returned to its place.`,
+  }
+
   async function clearCompleted() {
     setClearing(true)
     const { error } = await supabase.from('items').delete().eq('list_id', id).eq('done', true)
@@ -116,6 +160,26 @@ export function ListPage() {
       onSave={(it, patch) => updateItem(it.id, patch)}
       onDelete={deleteItem}
     />
+  )
+
+  const sortableGroup = (group: Item[]) => (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+      onDragEnd={onDragEnd}
+      accessibility={{
+        announcements,
+        screenReaderInstructions: {
+          draggable:
+            'To reorder, press Space or Enter to pick up the item, use the Up and Down arrow keys to move it, then press Space or Enter again to drop it. Press Escape to cancel.',
+        },
+      }}
+    >
+      <SortableContext items={group.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+        <ul className="items">{group.map(row)}</ul>
+      </SortableContext>
+    </DndContext>
   )
 
   const emptyMessage =
@@ -191,12 +255,12 @@ export function ListPage() {
           <p className="empty" style={{ margin: 0 }}>{emptyMessage}</p>
         ) : (
           <>
-            {visibleOpen.length > 0 && <ul className="items">{visibleOpen.map(row)}</ul>}
+            {visibleOpen.length > 0 && sortableGroup(visibleOpen)}
             {filter === 'all' && visibleOpen.length === 0 && <p className="muted" style={{ margin: 0 }}>All done! 🎉</p>}
             {visibleDone.length > 0 && (
               <>
                 {filter === 'all' && <p className="section-label">Done ({visibleDone.length})</p>}
-                <ul className="items">{visibleDone.map(row)}</ul>
+                {sortableGroup(visibleDone)}
               </>
             )}
           </>

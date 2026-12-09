@@ -1,4 +1,6 @@
 import { useState, type FocusEvent } from 'react'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import type { Item } from '../lib/supabase'
 import { formatDue, isOverdue } from '../lib/items'
 
@@ -15,6 +17,9 @@ export function ItemRow({ item, onToggle, onSave, onDelete }: Props) {
   const [due, setDue] = useState(item.due_date ?? '')
 
   const overdue = isOverdue(item)
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id: item.id, disabled: editing })
+  const style = { transform: CSS.Transform.toString(transform), transition }
 
   function start() {
     setText(item.text)
@@ -36,7 +41,23 @@ export function ItemRow({ item, onToggle, onSave, onDelete }: Props) {
   }
 
   return (
-    <li className={`item ${item.done ? 'done' : ''} ${overdue ? 'overdue' : ''}`}>
+    <li
+      ref={setNodeRef}
+      style={style}
+      className={`item ${item.done ? 'done' : ''} ${overdue ? 'overdue' : ''} ${isDragging ? 'dragging' : ''}`}
+    >
+      <button
+        type="button"
+        ref={setActivatorNodeRef}
+        className="drag-handle"
+        aria-label={`Reorder "${item.text}"`}
+        {...attributes}
+        {...listeners}
+      >
+        <svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true">
+          {[3, 9, 15].flatMap((y) => [<circle key={`a${y}`} cx="3" cy={y} r="1.6" />, <circle key={`b${y}`} cx="9" cy={y} r="1.6" />])}
+        </svg>
+      </button>
       <input
         type="checkbox"
         checked={item.done}

@@ -169,3 +169,12 @@ input[type='date'] {
 @media (max-width: 480px) {
   .row-form .date-input { width: 100%; }
 }
+
+/* Drag and drop */
+.drag-handle {
+  background: transparent; border: none; color: var(--muted); padding: 0 0.3rem; min-height: 36px; min-width: 28px;
+  cursor: grab; touch-action: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.drag-handle svg { fill: currentColor; }
+.drag-handle:hover { color: var(--text); }
+.item.dragging { position: relative; z-index: 2; background: var(--card); box-shadow: 0 6px 16px rgba(16, 24, 40, 0.16); border-radius: 8px; cursor: grabbing; }
