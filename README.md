@@ -80,6 +80,14 @@ set -a; . ./.env; set +a; python3 scripts/rls_test.py
 
 It leaves three `rls-test-*@mailinator.com` users behind; delete them in Supabase → Authentication → Users.
 
+## Demo account
+
+`scripts/seed_test_account.py` creates a demo account (or reuses an existing one) and adds two sample lists with a mix of done, open and overdue items. It asks for the password interactively:
+
+```bash
+set -a; . ./.env; set +a; python3 scripts/seed_test_account.py demo@example.com
+```
+
 ## Known issues
 
 - Password reset uses Supabase's built-in email sender, which is rate-limited (a few emails per hour) and may land in spam. A custom SMTP provider would fix this for real use.
