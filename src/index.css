@@ -239,7 +239,7 @@ input[type='date'] {
 .item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; cursor: text; }
 .due { font-size: 0.78rem; color: var(--muted); }
 .due-overdue { color: var(--danger); font-weight: 600; }
-.item.overdue { box-shadow: inset 3px 0 0 var(--danger); padding-left: 0.6rem; background: var(--overdue-bg); border-radius: 6px; }
+.item.overdue { box-shadow: inset 3px 0 0 var(--danger); background: var(--overdue-bg); border-radius: 6px; }
 .badges { display: flex; gap: 0.4rem; }
 .badge-overdue { background: var(--overdue-bg); color: var(--danger); }
 .item-edit { gap: 0.4rem; flex-wrap: wrap; }
