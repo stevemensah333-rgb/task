@@ -1,26 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-
-type Mode = 'login' | 'signup'
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function friendlyError(mode: Mode, err: { message: string; code?: string }): string {
-  const code = err.code ?? ''
-  const msg = err.message.toLowerCase()
-  if (code === 'invalid_credentials' || msg.includes('invalid login credentials'))
-    return 'Wrong email or password.'
-  if (code === 'email_not_confirmed') return 'Please confirm your email address first. Check your inbox.'
-  if (code === 'user_already_exists' || code === 'email_exists' || msg.includes('already registered'))
-    return 'An account with this email already exists. Try logging in instead.'
-  if (code === 'weak_password' || msg.includes('password should be'))
-    return 'Password is too weak. Use at least 6 characters.'
-  if (code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit')
-    return 'Too many attempts. Please wait a minute and try again.'
-  if (code === 'validation_failed' || msg.includes('invalid format')) return 'Please enter a valid email address.'
-  return mode === 'login' ? `Could not log in: ${err.message}` : `Could not sign up: ${err.message}`
-}
+import { EMAIL_RE, friendlyError, type Mode } from '../lib/authErrors'
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const navigate = useNavigate()
@@ -70,7 +51,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="auth-page">
+    <main className="auth-page" id="main">
       <form className="card auth-card" onSubmit={onSubmit} noValidate>
         <h1>{isLogin ? 'Log in' : 'Create your account'}</h1>
         <p className="muted">{isLogin ? 'Welcome back to your to-do lists.' : 'Sign up to start making lists.'}</p>
@@ -97,6 +78,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           onChange={(e) => setPassword(e.target.value)}
         />
         {!isLogin && <small className="muted">At least 6 characters.</small>}
+        {isLogin && <Link to="/forgot-password" className="forgot">Forgot password?</Link>}
 
         <button type="submit" className="btn-primary" disabled={busy}>
           {busy ? 'Please wait…' : isLogin ? 'Log in' : 'Sign up'}

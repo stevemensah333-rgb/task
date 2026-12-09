@@ -190,3 +190,4 @@ input[type='date'] {
 .share-list li:last-child { border-bottom: none; }
 h3.section-label { font-weight: 600; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.auth-card .forgot { align-self: flex-end; font-size: 0.9rem; margin-top: 0.25rem; }

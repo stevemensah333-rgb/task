@@ -5,6 +5,8 @@ import { Layout } from './components/Layout'
 import { AuthForm } from './pages/AuthForm'
 import { ListsPage } from './pages/ListsPage'
 import { ListPage } from './pages/ListPage'
+import { ForgotPassword } from './pages/ForgotPassword'
+import { ResetPassword } from './pages/ResetPassword'
 
 export default function App() {
   return (
@@ -14,7 +16,9 @@ export default function App() {
           <Route element={<RedirectIfAuthed />}>
             <Route path="/login" element={<AuthForm mode="login" />} />
             <Route path="/signup" element={<AuthForm mode="signup" />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
           </Route>
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route element={<RequireAuth />}>
             <Route element={<Layout />}>
               <Route path="/" element={<ListsPage />} />
