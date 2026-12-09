@@ -20,10 +20,17 @@ Requirements: Node.js 20+ and a Supabase project (the free tier is fine).
    ```bash
    cp .env.example .env.local
    ```
-3. Start the dev server:
+3. Create the database tables: in the Supabase dashboard open **SQL Editor**, paste the contents of [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql) and click **Run**. This creates the `lists` and `items` tables with row-level security.
+4. Start the dev server:
    ```bash
    npm run dev
    ```
+
+## Security
+
+- Row-level security is enabled on every table. Policies only allow a user to read or change rows where `user_id = auth.uid()`, and items can only be added to the user's own lists. This holds even if someone edits URLs or calls the API directly.
+- Passwords are handled by Supabase Auth (hashed with bcrypt); the app never stores them.
+- Only the public anon key is used in the browser. No secrets are committed; `.env.local` is gitignored.
 
 ## Known issues
 
