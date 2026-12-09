@@ -34,6 +34,13 @@ Requirements: Node.js 20+ and a Supabase project (the free tier is fine).
 - **Items:** add, edit (Edit button or double-click), tick off and un-tick, and delete items. Done items are struck through and moved to a "Done" section at the bottom.
 - **Data:** everything is stored in Supabase Postgres, so the same lists appear on any browser or device.
 
+## Deploy (Vercel)
+
+1. Import the GitHub repo in Vercel. It detects Vite automatically (build command `npm run build`, output `dist`).
+2. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel → Project → Settings → Environment Variables.
+3. Deploy. `vercel.json` sends all routes to `index.html` so deep links like `/lists/<id>` work, and adds an HSTS header so browsers always use HTTPS.
+4. In Supabase → Authentication → URL Configuration, set **Site URL** to the Vercel URL.
+
 ## Security
 
 - Row-level security is enabled on every table. Policies only allow a user to read or change rows where `user_id = auth.uid()`, and items can only be added to the user's own lists. This holds even if someone edits URLs or calls the API directly.
