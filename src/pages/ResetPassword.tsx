@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { useAuth } from '../lib/auth'
 
 // The emailed link signs the user in with a short-lived recovery session,
@@ -31,6 +32,7 @@ export function ResetPassword() {
 
   return (
     <main className="auth-page" id="main">
+      <ThemeToggle className="auth-theme" />
       {!session ? (
         <div className="card auth-card">
           <h1>Link expired</h1>

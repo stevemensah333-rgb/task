@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { EMAIL_RE } from '../lib/authErrors'
 
 export function ForgotPassword() {
@@ -29,6 +30,7 @@ export function ForgotPassword() {
 
   return (
     <main className="auth-page" id="main">
+      <ThemeToggle className="auth-theme" />
       <form className="card auth-card" onSubmit={onSubmit} noValidate>
         <h1>Reset your password</h1>
         {sent ? (

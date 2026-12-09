@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { EMAIL_RE, friendlyError, type Mode } from '../lib/authErrors'
 
 export function AuthForm({ mode }: { mode: Mode }) {
@@ -52,6 +53,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <main className="auth-page" id="main">
+      <ThemeToggle className="auth-theme" />
       <form className="card auth-card" onSubmit={onSubmit} noValidate>
         <h1>{isLogin ? 'Log in' : 'Create your account'}</h1>
         <p className="muted">{isLogin ? 'Welcome back to your to-do lists.' : 'Sign up to start making lists.'}</p>
