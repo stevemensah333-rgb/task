@@ -47,6 +47,16 @@ Requirements: Node.js 20+ and a Supabase project (the free tier is fine).
 - Passwords are handled by Supabase Auth (hashed with bcrypt); the app never stores them.
 - Only the public anon key is used in the browser. No secrets are committed; `.env.local` is gitignored.
 
+## Testing
+
+`scripts/rls_test.py` checks the row-level security against a real Supabase project. It signs up two throwaway users and checks 18 things, including that user B cannot read, rename, edit, delete, add to, or take over user A's lists and items through the API. It uses only the public key from `.env` and needs "Confirm email" turned off:
+
+```bash
+set -a; . ./.env; set +a; python3 scripts/rls_test.py
+```
+
+It leaves two `rls-test-*@mailinator.com` users behind; delete them in Supabase → Authentication → Users.
+
 ## Known issues
 
 None yet.

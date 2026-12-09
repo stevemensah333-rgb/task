@@ -133,4 +133,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
   h1 { font-size: 1.35rem; }
   .email { display: none; }
   .row-form { flex-direction: column; }
+  .list-card { flex-wrap: wrap; row-gap: 0.4rem; }
+  .list-card a { flex-basis: 100%; }
+  .list-card .actions { margin-left: auto; }
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
 type Mode = 'login' | 'signup'
@@ -24,7 +24,6 @@ function friendlyError(mode: Mode, err: { message: string; code?: string }): str
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const navigate = useNavigate()
-  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -50,8 +49,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password })
         if (error) return setError(friendlyError(mode, error))
-        const from = (location.state as { from?: string } | null)?.from
-        navigate(from && from !== '/login' ? from : '/', { replace: true })
+        // RedirectIfAuthed handles the redirect once the session is set.
       } else {
         const { data, error } = await supabase.auth.signUp({ email: trimmedEmail, password })
         if (error) return setError(friendlyError(mode, error))

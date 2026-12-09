@@ -11,9 +11,12 @@ export function RequireAuth() {
 }
 
 // Logged-in users visiting /login or /signup go straight to their lists.
+// If they were bounced here from a protected page, send them back to it.
 export function RedirectIfAuthed() {
   const { session, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <p className="center muted">Loading…</p>
-  if (session) return <Navigate to="/" replace />
+  const from = (location.state as { from?: string } | null)?.from
+  if (session) return <Navigate to={from?.startsWith('/') ? from : '/'} replace />
   return <Outlet />
 }
